@@ -1,0 +1,8 @@
+customer_id,customer_name,email,city,registration_date
+101,Jan Novák,jan.novak@email.cz,Praha,2023-12-01
+102,Eva Svobodová,eva.svobodova@email.cz,Brno,2023-12-05
+103,Petr Dvořák,petr.dvorak@email.cz,Ostrava,2023-12-10
+104,Marie Nováková,marie.novakova@email.cz,Plzeň,2023-12-15
+105,Tomáš Černý,tomas.cerny@email.cz,Liberec,2023-12-20
+106,Jana Procházková,jana.prochazkova@email.cz,Olomouc,2024-01-05
+107,Martin Kučera,martin.kucera@email.cz,Hradec Králové,2024-01-10

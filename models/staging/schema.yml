@@ -1,0 +1,169 @@
+version: 2
+
+models:
+  # STAGING MODELS
+  - name: stg_orders
+    description: "Staging tabulka pro objednávky - čistá a standardizovaná raw data"
+    columns:
+      - name: order_id
+        description: "Unikátní identifikátor objednávky"
+        tests:
+          - unique
+          - not_null
+          
+      - name: customer_id
+        description: "ID zákazníka (foreign key)"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+              
+      - name: product_id
+        description: "ID produktu (foreign key)"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+              
+      - name: order_date
+        description: "Datum objednávky"
+        tests:
+          - not_null
+          
+      - name: quantity
+        description: "Množství objednaných kusů"
+        tests:
+          - not_null
+          
+      - name: unit_price
+        description: "Jednotková cena produktu"
+        tests:
+          - not_null
+          
+      - name: order_amount
+        description: "Celková částka objednávky (quantity * unit_price)"
+        tests:
+          - not_null
+
+  - name: stg_customers
+    description: "Staging tabulka pro zákazníky"
+    columns:
+      - name: customer_id
+        description: "Unikátní identifikátor zákazníka"
+        tests:
+          - unique
+          - not_null
+          
+      - name: customer_name
+        description: "Jméno a příjmení zákazníka"
+        tests:
+          - not_null
+          
+      - name: email
+        description: "Email zákazníka (lowercase, trimmed)"
+        tests:
+          - not_null
+          - unique
+          
+      - name: city
+        description: "Město zákazníka"
+        
+      - name: registration_date
+        description: "Datum registrace zákazníka"
+        tests:
+          - not_null
+
+  - name: stg_products
+    description: "Staging tabulka pro produkty"
+    columns:
+      - name: product_id
+        description: "Unikátní identifikátor produktu"
+        tests:
+          - unique
+          - not_null
+          
+      - name: product_name
+        description: "Název produktu"
+        tests:
+          - not_null
+          
+      - name: category
+        description: "Kategorie produktu"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Elektronika', 'Příslušenství']
+              
+      - name: supplier
+        description: "Dodavatel produktu"
+
+  # INTERMEDIATE MODELS
+  - name: int_order_items_joined
+    description: "Intermediate tabulka - objednávky spojené s produkty a zákazníky"
+    columns:
+      - name: order_id
+        description: "ID objednávky"
+        tests:
+          - unique
+          - not_null
+
+  # MART MODELS
+  - name: fct_orders
+    description: "Faktová tabulka objednávek pro analytické účely"
+    columns:
+      - name: order_id
+        description: "Primární klíč objednávky"
+        tests:
+          - unique
+          - not_null
+          
+      - name: order_amount
+        description: "Celková částka objednávky"
+        tests:
+          - not_null
+          
+      - name: order_value_segment
+        description: "Segment hodnoty objednávky (High/Medium/Low Value)"
+        tests:
+          - accepted_values:
+              values: ['High Value', 'Medium Value', 'Low Value']
+              
+      - name: customer_segment
+        description: "Segment zákazníka podle délky vztahu (New/Regular/Loyal)"
+        tests:
+          - accepted_values:
+              values: ['New Customer', 'Regular Customer', 'Loyal Customer']
+
+  - name: dim_customers
+    description: "Dimenze zákazníků s agregovanými metrikami"
+    columns:
+      - name: customer_id
+        description: "Primární klíč zákazníka"
+        tests:
+          - unique
+          - not_null
+          
+      - name: email
+        description: "Email zákazníka"
+        tests:
+          - unique
+          - not_null
+          
+      - name: lifetime_value
+        description: "Celková hodnota nákupů zákazníka"
+        tests:
+          - not_null
+          
+      - name: customer_tier
+        description: "Tier zákazníka podle lifetime value (VIP/Premium/Standard/Basic)"
+        tests:
+          - accepted_values:
+              values: ['VIP', 'Premium', 'Standard', 'Basic', 'No Orders']
+              
+      - name: customer_status
+        description: "Status zákazníka podle aktivity (Active/At Risk/Churned)"
+        tests:
+          - accepted_values:
+              values: ['Never Ordered', 'Active', 'At Risk', 'Churned']
