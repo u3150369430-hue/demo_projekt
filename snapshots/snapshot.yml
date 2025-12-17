@@ -1,0 +1,13 @@
+snapshots:
+  - name: dim_customers
+    relation: source('raw', 'raw_customers')
+    config:
+      target_schema: 'snapshots'
+      unique_key: 'customer_id'
+      strategy: 'check'  # Using 'check' strategy for SCD Type 2, alternatively 'timestamp' can be used
+      check_cols:
+        - 'customer_name'  # Columns to check for
+        - 'email'
+        - 'city'
+        - 'registration_date'  # Columns to check for
+      dbt_valid_to_current: "DATE '9999-12-31'"  # Set a far-future date for current records

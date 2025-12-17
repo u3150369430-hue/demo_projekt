@@ -30,6 +30,8 @@ clean-targets:         # directories to be removed by `dbt clean`
 # directory as views. These settings can be overridden in the individual model
 # files using the `{{ config(...) }}` macro.
 models:
+  # Set default model configs for all models in your project
+  +post-hook: "{{ log_model_results() }}" # Log model results after each model run with a post-hook macro
   demo_projekt:
     staging:
       +materialized: view
@@ -45,15 +47,25 @@ models:
 seeds:
   demo_projekt:
     +schema: raw
-
+# Logging run information
+# Create a logs schema and tables to store run and model execution details
 on-run-start:
-  - "{{ elementary.start() }}"
-  - "{{ elementary.log_model_metadata() }}"
   - "{{ log('Starting dbt run at ' ~ modules.datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), info=True) }}"
   - "CREATE SCHEMA IF NOT EXISTS logs"
-  - "CREATE TABLE IF NOT EXISTS logs.run_log (run_id INT, started_at TIMESTAMP, finished_at TIMESTAMP, status TEXT);"
-  - "INSERT INTO logs.run_log (run_id, started_at, status) VALUES (nextval('run_log_seq'), CURRENT_TIMESTAMP, 'started');"
+  - "CREATE TABLE IF NOT EXISTS logs.run_log (run_id TEXT, 
+        command TEXT,
+        started_at TIMESTAMP, 
+        finished_at TIMESTAMP, 
+        total_duration_seconds DOUBLE,
+        status TEXT);"
+  - "CREATE TABLE IF NOT EXISTS logs.model_log (
+        run_id TEXT, 
+        node_name TEXT, 
+        started_at TIMESTAMP, 
+        finished_at TIMESTAMP, 
+        duration_seconds DOUBLE
+    );"
+  - "INSERT INTO logs.run_log (run_id, command, started_at, status) VALUES ('{{ invocation_id }}', '{{ flags.WHICH }}', CURRENT_TIMESTAMP, 'started');"
 on-run-end:
-  - "{{ elementary.end() }}"
   - "{{ log('Finished dbt run at ' ~ modules.datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), info=True) }}"
-  - "UPDATE logs.run_log SET finished_at = CURRENT_TIMESTAMP, status = 'finished' WHERE run_id = (SELECT MAX(run_id) FROM logs.run_log);"
+  - "UPDATE logs.run_log SET finished_at = CURRENT_TIMESTAMP,total_duration_seconds = date_diff('second', started_at, CURRENT_TIMESTAMP), status = 'finished' WHERE run_id = '{{ invocation_id }}';"
